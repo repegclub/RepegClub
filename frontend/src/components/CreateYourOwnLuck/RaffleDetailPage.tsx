@@ -37,6 +37,7 @@ import {
   expireRaffle,
   requestExpireClosedRaffle,
   retryPrizePayout,
+  retryCancelPrizeRefund,
 } from "../../lib/cyolActions";
 import { friendlyCyolError } from "../../lib/cyolErrorMessages";
 import { CyolVerifyPanel } from "./CyolVerifyPanel";
@@ -91,6 +92,7 @@ type ActionKey =
   | "cancel"
   | "expire"
   | "retryPayout"
+  | "retryPrizeRefund"
   | "requestRescue"
   | "finalizeRescue"
   | "claimRescue";
@@ -638,6 +640,12 @@ export function RaffleDetailPage() {
     if (walletState.status !== "connected") return;
     run("retryPayout", () => retryPrizePayout(walletState.wallet, address));
   }
+  // Same permissionless reasoning: RetryCancelPrizeRefund only ever pays the
+  // creator (audit finding C072).
+  function handleRetryCancelPrizeRefund() {
+    if (walletState.status !== "connected") return;
+    run("retryPrizeRefund", () => retryCancelPrizeRefund(walletState.wallet, address));
+  }
 
   // Real bug found live-testing (2026-07-26, raffle #17): a LUNC-chosen
   // prize always showed "Prize amount (USDC)" here, because uluna alone
@@ -1052,10 +1060,21 @@ export function RaffleDetailPage() {
         </div>
       )}
 
-      {raffleStatus.status === "cancelled" && (
+      {raffleStatus.status === "cancelled" && !raffleStatus.prize_refund_pending && (
         <p className="cyol-detail-hint">
           {t(isAirdrop ? "createYourOwnLuck.detail.cancelledAirdrop" : "createYourOwnLuck.detail.cancelled")}
         </p>
+      )}
+
+      {raffleStatus.status === "cancelled" && raffleStatus.prize_refund_pending && (
+        <>
+          <p className="cyol-detail-hint">{t("createYourOwnLuck.detail.cancelledPrizeRefundPending")}</p>
+          <button className="cyol-submit cyol-submit-secondary" onClick={handleRetryCancelPrizeRefund} disabled={busy || !connected}>
+            {actionBusy === "retryPrizeRefund"
+              ? t("createYourOwnLuck.detail.retryingPayout")
+              : t("createYourOwnLuck.detail.retryPrizeRefund")}
+          </button>
+        </>
       )}
 
       {canCancelRaffle && (

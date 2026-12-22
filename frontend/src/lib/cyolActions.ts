@@ -164,3 +164,9 @@ export function expireRaffle(wallet: ConnectedWallet, contractAddress: string) {
 export function retryPrizePayout(wallet: ConnectedWallet, contractAddress: string) {
   return execute(wallet, contractAddress, { retry_prize_payout: {} });
 }
+
+// Permissionless retry of a cancelled raffle's prize refund to the creator,
+// when the one sent at cancellation failed (audit finding C072).
+export function retryCancelPrizeRefund(wallet: ConnectedWallet, contractAddress: string) {
+  return execute(wallet, contractAddress, { retry_cancel_prize_refund: {} });
+}

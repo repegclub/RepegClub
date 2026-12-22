@@ -25,6 +25,10 @@ export type CyolRaffleStatusResponse = {
   // independently recompute the winner-selection hash. See
   // lib/verifyCyolRaffle.ts.
   revealed_preimage: string | null;
+  // True while a cancelled raffle's prize refund to the creator failed and
+  // hasn't been re-sent (RetryCancelPrizeRefund, audit finding C072). Absent
+  // on raffles created before that contract version.
+  prize_refund_pending?: boolean;
 };
 
 export type CyolConfigResponse = {

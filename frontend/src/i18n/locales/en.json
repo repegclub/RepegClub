@@ -554,6 +554,8 @@
       "reclaiming": "Reclaiming…",
       "cancelled": "This raffle was cancelled — everyone was already refunded.",
       "cancelledAirdrop": "This airdrop was cancelled — everyone was already refunded.",
+      "cancelledPrizeRefundPending": "This raffle was cancelled and every ticket was refunded, but sending the prize back to the creator failed. The prize is still held by this raffle and can be sent again.",
+      "retryPrizeRefund": "Send the prize back to the creator",
       "cancelRaffle": "Cancel raffle",
       "cancelAirdrop": "Cancel airdrop",
       "cancelling": "Cancelling…",

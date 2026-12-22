@@ -105,6 +105,10 @@ pub enum ExecuteMsg {
     /// this raffle's own `prize_blocked` flag if the admin has since cleared
     /// it there.
     RetryPrizePayout {},
+    /// Cancelled raffles only, permissionless (it can only ever pay the
+    /// creator): re-sends the prize to the creator if the refund sent at
+    /// cancellation failed (see `state::RaffleState::prize_refund_pending`).
+    RetryCancelPrizeRefund {},
     ClaimAirdropShare {},
     ReclaimUnclaimed {},
     CancelRaffle {},
@@ -164,6 +168,9 @@ pub struct RaffleStatusResponse {
     /// independently recompute the winner-selection hash and check it
     /// against `GetWinners`.
     pub revealed_preimage: Option<HexBinary>,
+    /// `true` while a cancelled raffle's prize refund to the creator failed
+    /// and hasn't been re-sent yet - see `RetryCancelPrizeRefund`.
+    pub prize_refund_pending: bool,
 }
 
 #[cw_serde]
