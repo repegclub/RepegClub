@@ -271,6 +271,10 @@ export function RaffleDetailPage() {
   const isCreator = walletAddress !== null && walletAddress === config.creator;
   const connected = walletState.status === "connected";
   const busy = actionBusy !== null;
+  // A raffle from before C072 doesn't report whether the prize refund went
+  // through, so the page can't claim it did (nothing to refund if no prize
+  // was ever deposited).
+  const prizeRefundUnknown = raffleStatus.prize_refund_pending === undefined && raffleStatus.prize_amount !== "0";
 
   // Value-mismatch checks (security catalog's hallazgo #6): a paid raffle's
   // ticket is always USDC (~$1), but the prize can be any of LUNC/USDC/USTC.
@@ -644,7 +648,18 @@ export function RaffleDetailPage() {
   // creator (audit finding C072).
   function handleRetryCancelPrizeRefund() {
     if (walletState.status !== "connected") return;
-    run("retryPrizeRefund", () => retryCancelPrizeRefund(walletState.wallet, address));
+    // Refreshes on failure too, and stays busy until the fresh status lands:
+    // someone else may have already sent it, which must hide this button.
+    run("retryPrizeRefund", async () => {
+      try {
+        await retryCancelPrizeRefund(walletState.wallet, address);
+      } catch (err) {
+        // Already sent by someone else: not an error, the refreshed status says it.
+        if (!(err instanceof Error && /prize was already returned to the creator/i.test(err.message))) throw err;
+      } finally {
+        await detail.refetch();
+      }
+    });
   }
 
   // Real bug found live-testing (2026-07-26, raffle #17): a LUNC-chosen
@@ -1062,7 +1077,13 @@ export function RaffleDetailPage() {
 
       {raffleStatus.status === "cancelled" && !raffleStatus.prize_refund_pending && (
         <p className="cyol-detail-hint">
-          {t(isAirdrop ? "createYourOwnLuck.detail.cancelledAirdrop" : "createYourOwnLuck.detail.cancelled")}
+          {t(
+            prizeRefundUnknown
+              ? "createYourOwnLuck.detail.cancelledPrizeRefundUnknown"
+              : isAirdrop
+                ? "createYourOwnLuck.detail.cancelledAirdrop"
+                : "createYourOwnLuck.detail.cancelled"
+          )}
         </p>
       )}
 
