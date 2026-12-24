@@ -455,6 +455,14 @@ export type HyperlaneAsset = "LUNC" | "USTC" | "JURIS" | "TERRA";
 export type HyperlaneNativeWarp = { kind: "native"; denom: string; contract: string };
 export type HyperlaneCw20Warp = { kind: "cw20"; tokenContract: string; warpContract: string; decimals: number };
 
+// Every Hyperlane form (both directions, all assets) shows a notice instead
+// while this is true. Paused 2026-12-24: the LUNC route's collateral on Terra
+// Classic was drained (tx 0554D104...D54182), so LUNC coming back can't be
+// paid out, and the other routes run the same contract code. Before turning
+// it off: the contracts are fixed or replaced (update the addresses below)
+// and each route's locked balance covers its supply on the other chains.
+export const HYPERLANE_PAUSED: boolean = true;
+
 export const HYPERLANE_TERRA_CLASSIC_WARP = {
   LUNC: {
     kind: "native",
