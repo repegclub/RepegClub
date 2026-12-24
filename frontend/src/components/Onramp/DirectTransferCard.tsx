@@ -25,6 +25,7 @@ import {
   DIRECT_ORIGIN_CHAINS,
   HIDDEN_ASSET_PREVIEW_PARAM,
   HYPERLANE_DESTINATIONS,
+  HYPERLANE_PAUSED,
   HYPERLANE_TERRA_CLASSIC_WARP,
   SEND_DESTINATIONS,
   TERRA_CLASSIC_MAINNET,
@@ -175,6 +176,8 @@ export function DirectTransferCard() {
               onTerraClassicAddressInputChange={setTerraClassicAddressInput}
               terraClassicAddress={terraClassicAddressValid ? terraClassicAddressInput : null}
             />
+          ) : HYPERLANE_PAUSED ? (
+            <HyperlanePausedNotice />
           ) : (
             <EvmInboundForm
               key={selectedBring.key}
@@ -207,6 +210,8 @@ export function DirectTransferCard() {
           </div>
           {selectedDestination.kind === "ibc" ? (
             <DirectOutboundIbcForm key={`out-${selectedDestination.chainId}`} destination={selectedDestination} />
+          ) : HYPERLANE_PAUSED ? (
+            <HyperlanePausedNotice />
           ) : (
             <DirectOutboundForm
               key={`out-${selectedDestination.domain}`}
@@ -216,6 +221,16 @@ export function DirectTransferCard() {
           )}
         </>
       )}
+    </div>
+  );
+}
+
+function HyperlanePausedNotice() {
+  const { t } = useTranslation();
+  return (
+    <div role="status">
+      <p className="onramp-error-text">{t("onramp.hyperlanePaused.title")}</p>
+      <p className="onramp-panel-desc">{t("onramp.hyperlanePaused.body")}</p>
     </div>
   );
 }

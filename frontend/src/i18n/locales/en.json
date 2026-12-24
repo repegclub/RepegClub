@@ -766,7 +766,11 @@
       "Injective's the next stop —\nget your USDC out today!"
     ],
     "title": "Move Funds with Terra Classic",
-    "subtitle": "Bring USDC in from Noble, Cosmos Hub, or Osmosis to buy a ticket, or bring LUNC and USTC back from BSC or Ethereum — or send LUNC, USTC, or supported CW20 tokens out to BSC, Ethereum, or Solana, or USDC back out to Noble. Heads up: Circle is retiring Noble-USDC on Dec 1, 2026 — if you're holding it here, now's the time to move it out. Connect the right wallet, confirm, done. No account, no sign-up, nothing held in between.",
+    "subtitle": "Bring USDC in from Noble, Cosmos Hub, or Osmosis to buy a ticket, or send USDC back out to Noble. Transfers to and from BSC, Ethereum, and Solana are paused for safety. Heads up: Circle is retiring Noble-USDC on Dec 1, 2026 — if you're holding it here, now's the time to move it out. Connect the right wallet, confirm, done. No account, no sign-up, nothing held in between.",
+    "hyperlanePaused": {
+      "title": "Hyperlane transfers are paused",
+      "body": "On December 24, 2026, the funds backing the LUNC Hyperlane bridge on Terra Classic were drained. To protect you, we've paused every transfer to and from BSC, Ethereum, and Solana on this page. Please don't bridge LUNC, USTC, or other tokens through Hyperlane on other sites either: they may not arrive. Transfers with Noble, Cosmos Hub, and Osmosis don't use Hyperlane and work as usual."
+    },
     "modeBring": "Bring assets in",
     "modeSend": "Send assets out",
     "direct": {
@@ -850,7 +854,7 @@
       },
       {
         "q": "What can I bring in?",
-        "a": "USDC already sitting on Noble, Cosmos Hub, or Osmosis — or native ATOM or OSMO, which get swapped to USDC automatically along the way. You don't need to already hold USDC to use this. You can also bring LUNC and USTC back to Terra Classic from BSC (BNB Chain) or Ethereum, using a browser wallet like MetaMask, Rabby, or Keplr."
+        "a": "USDC already sitting on Noble, Cosmos Hub, or Osmosis — or native ATOM or OSMO, which get swapped to USDC automatically along the way. You don't need to already hold USDC to use this. Bringing LUNC and USTC back from BSC (BNB Chain) or Ethereum is paused for now."
       },
       {
         "q": "Is Noble-USDC going away?",
@@ -890,7 +894,7 @@
       },
       {
         "q": "What does \"Send assets out\" do?",
-        "a": "The opposite direction — it bridges LUNC, USTC, or supported CW20 tokens from your own Terra Classic wallet out to BSC, Ethereum, or Solana, using Hyperlane's official Warp Routes. It also has a Noble tab for sending USDC straight back to Noble over IBC — no bridge involved, just a plain transfer. Same trust model as the rest of this page: you sign it yourself, nothing passes through Repeg Club."
+        "a": "BSC, Ethereum, and Solana are paused since December 24, 2026, until the Hyperlane routes are safe again; the Noble tab works as usual. This is the opposite direction — it bridges LUNC, USTC, or supported CW20 tokens from your own Terra Classic wallet out to BSC, Ethereum, or Solana, using Hyperlane's official Warp Routes. It also has a Noble tab for sending USDC straight back to Noble over IBC — no bridge involved, just a plain transfer. Same trust model as the rest of this page: you sign it yourself, nothing passes through Repeg Club."
       },
       {
         "q": "I sent LUNC or USTC out but can't see the balance on the other chain — is it lost?",
@@ -898,7 +902,7 @@
       },
       {
         "q": "Can I bridge back from BSC/Ethereum/Solana to Terra Classic?",
-        "a": "Yes, from BSC (BNB Chain) and Ethereum: switch to \"Bring assets in\", pick BSC or Ethereum, and connect a browser wallet (MetaMask, Rabby, or Keplr). LUNC and USTC arrive minus Terra Classic's own burn tax (1.5% on 13 November 2026), which the chain charges when the coins are released. Coming back from Solana isn't available yet."
+        "a": "Not right now: it's paused since December 24, 2026, until the Hyperlane routes are safe again. When it's open, you can from BSC (BNB Chain) and Ethereum: switch to \"Bring assets in\", pick BSC or Ethereum, and connect a browser wallet (MetaMask, Rabby, or Keplr). LUNC and USTC arrive minus Terra Classic's own burn tax (1.5% on 13 November 2026), which the chain charges when the coins are released. Coming back from Solana isn't available yet."
       },
       {
         "q": "How much does sending LUNC/USTC out cost?",
@@ -1047,7 +1051,7 @@
     },
     "onramp": {
       "title": "No USDC on Terra Classic yet?",
-      "body": "The fair's port brings USDC in from Noble, Cosmos Hub or Osmosis, brings LUNC and USTC back from BSC and Ethereum, and sends your assets out to other chains. No account, no sign-up.",
+      "body": "The fair's port brings USDC in from Noble, Cosmos Hub or Osmosis, and sends USDC back out to Noble. Transfers with BSC, Ethereum and Solana are paused for now. No account, no sign-up.",
       "cta": "Go to the Onramp"
     },
     "faq": {
