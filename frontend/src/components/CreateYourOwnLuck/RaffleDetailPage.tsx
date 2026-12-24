@@ -429,7 +429,8 @@ export function RaffleDetailPage() {
     setActionError(null);
     try {
       await fn();
-      detail.refetch();
+      // retryPrizeRefund already awaited its own refresh; a second one could bring back a stale status.
+      if (key !== "retryPrizeRefund") detail.refetch();
     } catch (err) {
       setActionError(err instanceof Error ? friendlyCyolError(err.message) : t("createYourOwnLuck.detail.errorGeneric"));
     } finally {
