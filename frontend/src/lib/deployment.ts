@@ -51,3 +51,9 @@ export const WEEKLY_ROUND_ADDRESS =
 // PR #38) this design is otherwise unchanged from.
 export const CREATE_YOUR_OWN_LUCK_FACTORY_ADDRESS =
   "terra17y9z5jpy9pnd2e95lmgptz6r6krszmrtw6e6edy8cxxskn6ku79s7u2p5x";
+
+// Every factory whose raffles the detail page will open (see
+// lib/raffleOrigin.ts). When a new factory replaces the one above, keep the
+// old address here: its raffles stay live, and their creators and players
+// still need the page to withdraw, claim or cancel.
+export const TRUSTED_RAFFLE_FACTORIES: readonly string[] = [CREATE_YOUR_OWN_LUCK_FACTORY_ADDRESS];

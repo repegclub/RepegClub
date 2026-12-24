@@ -490,6 +490,7 @@
       "marketingWindowElapsed": "⏱️ Closing window ended — anyone can close this raffle now.",
       "marketingWindowElapsedAirdrop": "⏱️ Closing window ended — anyone can close this airdrop now.",
       "prizeUsdcEquivalent": "≈ {{amount}} USDC at current market prices",
+      "untrustedRaffle": "We couldn't confirm that this raffle or airdrop was created on Repeg Club, so this page won't open it. Don't send funds to this address.",
       "podiumUnsupported": "Podium raffles aren't supported in the site yet — check back later.",
       "cw20NotSupported": "This airdrop's prize is a CW20 token, which this page doesn't support funding yet.",
       "errorGeneric": "That didn't work. Try again.",
