@@ -256,6 +256,9 @@ export function RaffleDetailPage() {
 
   if (detail.status === "loading") return shell(<p>{t("createYourOwnLuck.loading")}</p>);
   if (detail.status === "error") return shell(<p className="cyol-form-error">{t("createYourOwnLuck.cardError")}</p>);
+  if (detail.status === "untrusted") {
+    return shell(<p className="cyol-form-error">{t("createYourOwnLuck.detail.untrustedRaffle")}</p>);
+  }
 
   const { config, raffleStatus, winners, myAirdropShare, myTicketCount, entrants, cancellationPenaltyWaivedByPlatformRevocation } =
     detail;

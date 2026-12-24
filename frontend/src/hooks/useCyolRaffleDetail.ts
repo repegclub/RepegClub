@@ -11,11 +11,14 @@ import {
   type CyolMyAirdropShareResponse,
 } from "../lib/queryCyolRaffle";
 import { getCw20Whitelisted, getCw20Blacklisted } from "../lib/queryFactory";
+import { isRaffleFromTrustedFactory } from "../lib/raffleOrigin";
 import { useLatestRequest } from "./useLatestRequest";
 
 export type CyolRaffleDetailState =
   | { status: "loading" }
   | { status: "error"; message: string }
+  // Not in our factory's registry - see lib/raffleOrigin.ts.
+  | { status: "untrusted" }
   | {
       status: "loaded";
       config: CyolConfigResponse;
@@ -57,6 +60,13 @@ export function useCyolRaffleDetail(
   const load = useCallback(async () => {
     const token = start();
     try {
+      // Before asking the contract anything: its answers can't be trusted
+      // until its origin is.
+      if (!(await isRaffleFromTrustedFactory(contractAddress))) {
+        if (isCurrent(token)) setState({ status: "untrusted" });
+        return;
+      }
+
       const [config, raffleStatus, entrants] = await Promise.all([
         getRaffleConfig(contractAddress),
         getRaffleStatus(contractAddress),
