@@ -45,6 +45,7 @@ fn query_raffle_status(deps: Deps, env: Env) -> StdResult<RaffleStatusResponse> 
         closed_at_height: raffle.closed_at_height,
         commit_used: raffle.commit_used,
         revealed_preimage: raffle.revealed_preimage,
+        prize_refund_pending: raffle.prize_refund_pending,
     })
 }
 

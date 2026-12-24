@@ -216,6 +216,17 @@ pub struct RaffleState {
     /// only counts a share as unclaimed (recoverable by the creator) if it
     /// was genuinely never paid, not merely attempted-and-failed.
     pub prize_blocked: bool,
+    /// `true` while a cancelled raffle's prize is still owed to the creator:
+    /// set when the prize-to-creator refund `SubMsg` from `CancelRaffle`/
+    /// `ExpireRaffle`/`ClaimExpiredRaffle` (or a later
+    /// `RetryCancelPrizeRefund`) comes back `Err`, cleared right before each
+    /// `RetryCancelPrizeRefund` dispatch. Cleared BEFORE dispatch, not in a
+    /// success reply, so a prize token reentering `RetryCancelPrizeRefund`
+    /// from inside its own `Transfer` finds nothing pending and can't send
+    /// the prize twice; a failure sets it back. Added for audit finding C072:
+    /// before this, a failed refund left the prize in the contract with no
+    /// way to send it again.
+    pub prize_refund_pending: bool,
 }
 
 pub const CONFIG: Item<Config> = Item::new("config");

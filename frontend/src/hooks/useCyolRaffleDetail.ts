@@ -50,7 +50,7 @@ export type CyolRaffleDetailState =
 export function useCyolRaffleDetail(
   contractAddress: string,
   walletAddress: string | null
-): CyolRaffleDetailState & { refetch: () => void } {
+): CyolRaffleDetailState & { refetch: () => Promise<void> } {
   const [state, setState] = useState<CyolRaffleDetailState>({ status: "loading" });
   const { start, isCurrent } = useLatestRequest();
 

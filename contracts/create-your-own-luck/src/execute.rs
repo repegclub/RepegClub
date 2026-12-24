@@ -527,15 +527,23 @@ fn handle_airdrop_claim_reply(deps: DepsMut, reply_id: u64, result: SubMsgResult
 }
 
 /// Swallows a failed Cancel/ExpireRaffle prize-refund-to-creator transfer
-/// instead of letting it revert the whole transaction - see
-/// `cancel_refund_messages`'s own doc comment for why this one is isolated
-/// rather than sharing `handle_prize_transfer_failure`'s counter/blacklist
-/// logic (the recipient here is always the creator's own wallet, not a
-/// third party, so there's no grinding exploit to track).
-fn handle_cancel_prize_refund_reply(result: SubMsgResult) -> Result<Response, ContractError> {
+/// (or a failed `RetryCancelPrizeRefund`) instead of letting it revert the
+/// whole transaction - see `cancel_refund_messages`'s own doc comment for
+/// why this one is isolated rather than sharing
+/// `handle_prize_transfer_failure`'s counter/blacklist logic (the recipient
+/// here is always the creator's own wallet, not a third party, so there's
+/// no grinding exploit to track). Records the prize as still owed
+/// (`prize_refund_pending`) so `RetryCancelPrizeRefund` can send it again -
+/// audit finding C072.
+fn handle_cancel_prize_refund_reply(deps: DepsMut, result: SubMsgResult) -> Result<Response, ContractError> {
     match result {
         SubMsgResult::Ok(_) => Ok(Response::new()),
-        SubMsgResult::Err(_) => Ok(Response::new().add_attribute("cancel_prize_refund_failed", "true")),
+        SubMsgResult::Err(_) => {
+            let mut raffle = RAFFLE.load(deps.storage)?;
+            raffle.prize_refund_pending = true;
+            RAFFLE.save(deps.storage, &raffle)?;
+            Ok(Response::new().add_attribute("cancel_prize_refund_failed", "true"))
+        }
     }
 }
 
@@ -627,7 +635,7 @@ fn handle_consume_commit_reply(deps: DepsMut, msg: Reply) -> Result<Response, Co
 
 pub fn reply(deps: DepsMut, msg: Reply) -> Result<Response, ContractError> {
     match msg.id {
-        CANCEL_PRIZE_REFUND_REPLY_ID => handle_cancel_prize_refund_reply(msg.result),
+        CANCEL_PRIZE_REFUND_REPLY_ID => handle_cancel_prize_refund_reply(deps, msg.result),
         REPORT_CW20_FAILURE_REPLY_ID => handle_report_cw20_failure_reply(msg.result),
         RETURN_COMMIT_REPLY_ID => handle_return_commit_reply(msg.result),
         CONSUME_COMMIT_REPLY_ID => handle_consume_commit_reply(deps, msg),
@@ -1637,11 +1645,9 @@ pub fn execute_reclaim_unclaimed(deps: DepsMut, env: Env, info: MessageInfo) -> 
 /// wrong with the prize. `handle_cancel_prize_refund_reply` swallows that
 /// failure instead: the ticket/fee refunds, always native/always safe to
 /// dispatch, go through no matter what happens to the prize leg. Residual,
-/// accepted risk: if the prize refund itself fails, there's no retry path
-/// built for that narrow case yet - but the money at risk there is only the
-/// creator's own voluntary prize contribution, not a third party's, which is
-/// the actual security-relevant distinction (same reasoning `prize_blocked`'s
-/// own doc comment already applies to a whitelisted-then-broken CW20).
+/// If the prize refund itself fails, the reply marks it
+/// `prize_refund_pending` and `RetryCancelPrizeRefund` can send it again
+/// (audit finding C072 - before that, it had no retry path at all).
 fn cancel_refund_messages(
     config: &crate::state::Config,
     raffle: &crate::state::RaffleState,
@@ -1649,13 +1655,7 @@ fn cancel_refund_messages(
 ) -> (Vec<SubMsg>, Vec<CosmosMsg>) {
     let mut prize_submsgs: Vec<SubMsg> = vec![];
     if !raffle.prize_amount.is_zero() {
-        prize_submsgs.push(
-            SubMsg::reply_on_error(
-                prize_transfer_msg(&config.prize_asset, &config.creator, raffle.prize_amount),
-                CANCEL_PRIZE_REFUND_REPLY_ID,
-            )
-            .with_gas_limit(PRIZE_TRANSFER_GAS_LIMIT),
-        );
+        prize_submsgs.push(cancel_prize_refund_submsg(config, raffle.prize_amount));
     }
     let mut messages: Vec<CosmosMsg> = vec![];
     if !fee_refund.is_zero() {
@@ -1689,6 +1689,41 @@ fn cancel_refund_messages(
         }
     }
     (prize_submsgs, messages)
+}
+
+/// The prize-to-creator refund of a cancelled raffle - shared by
+/// `cancel_refund_messages` and `RetryCancelPrizeRefund`, so a retry is
+/// exactly the original transfer (same recipient, amount, gas cap and
+/// failure handling).
+fn cancel_prize_refund_submsg(config: &crate::state::Config, amount: Uint128) -> SubMsg {
+    SubMsg::reply_on_error(
+        prize_transfer_msg(&config.prize_asset, &config.creator, amount),
+        CANCEL_PRIZE_REFUND_REPLY_ID,
+    )
+    .with_gas_limit(PRIZE_TRANSFER_GAS_LIMIT)
+}
+
+/// Cancelled raffles only, permissionless (it only ever pays the creator,
+/// same reasoning as `RetryPrizePayout`): re-sends the prize to the creator
+/// when the refund sent at cancellation failed - audit finding C072. Clears
+/// `prize_refund_pending` before dispatching (see that field's doc comment
+/// for why); `handle_cancel_prize_refund_reply` sets it back on failure.
+pub fn execute_retry_cancel_prize_refund(deps: DepsMut, info: MessageInfo) -> Result<Response, ContractError> {
+    reject_unexpected_funds(&info.funds, &[])?;
+    let config = CONFIG.load(deps.storage)?;
+    let mut raffle = RAFFLE.load(deps.storage)?;
+    if raffle.status != RaffleStatus::Cancelled {
+        return Err(ContractError::RaffleNotCancelled {});
+    }
+    if !raffle.prize_refund_pending {
+        return Err(ContractError::NoPrizeRefundPending {});
+    }
+    raffle.prize_refund_pending = false;
+    RAFFLE.save(deps.storage, &raffle)?;
+
+    Ok(Response::new()
+        .add_submessage(cancel_prize_refund_submsg(&config, raffle.prize_amount))
+        .add_attribute("action", "retry_cancel_prize_refund"))
 }
 
 /// Whether this cancellation is exempt from the SingleWinner/Podium penalty

@@ -7,7 +7,7 @@ use crate::execute::{
     claim_expired_raffle, execute_buy_ticket, execute_cancel_raffle, execute_claim_airdrop_share,
     execute_close_round, execute_deposit_prize, execute_expire_raffle,
     execute_finalize_expire_closed_raffle, execute_pay_service_fee, execute_reclaim_unclaimed,
-    execute_receive, execute_request_expire_closed_raffle, execute_retry_prize_payout,
+    execute_receive, execute_request_expire_closed_raffle, execute_retry_cancel_prize_refund, execute_retry_prize_payout,
     execute_reveal_draw, execute_withdraw_ticket, max_tickets_per_wallet, reply as reply_impl,
 };
 use crate::factory_msgs::{CancellationPenaltyResponse, FactoryQueryMsg};
@@ -513,6 +513,7 @@ pub fn instantiate(
             reclaimed: false,
             prize_transfer_failures: 0,
             prize_blocked: false,
+            prize_refund_pending: false,
         },
     )?;
 
@@ -540,6 +541,7 @@ pub fn execute(
         ExecuteMsg::FinalizeExpireClosedRaffle {} => execute_finalize_expire_closed_raffle(deps, env, info),
         ExecuteMsg::ClaimExpiredRaffle {} => claim_expired_raffle(deps, env, info),
         ExecuteMsg::RetryPrizePayout {} => execute_retry_prize_payout(deps, info),
+        ExecuteMsg::RetryCancelPrizeRefund {} => execute_retry_cancel_prize_refund(deps, info),
         ExecuteMsg::ClaimAirdropShare {} => execute_claim_airdrop_share(deps, info),
         ExecuteMsg::ReclaimUnclaimed {} => execute_reclaim_unclaimed(deps, env, info),
         ExecuteMsg::CancelRaffle {} => execute_cancel_raffle(deps, info),

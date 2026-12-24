@@ -1497,6 +1497,86 @@ fn cancel_raffle_prize_refund_failure_does_not_block_the_ticket_and_fee_refunds(
     assert_eq!(status.status, RaffleStatus::Cancelled);
 }
 
+/// Cancels a SingleWinner raffle (prize 1000 uusd, one 1 USDC ticket) and
+/// fails the prize refund - the C072 starting point.
+fn cancel_with_failed_prize_refund() -> (Deps, cosmwasm_std::Env) {
+    let (mut deps, env) = setup(RaffleType::SingleWinner, 2, 3, 1_000_000, vec![]);
+    deposit_prize(&mut deps, &env, 1000, FEE_AMOUNT_USDC).unwrap();
+    buy_ticket(&mut deps, &env, "player1", 1_000_000).unwrap();
+    let res = execute(deps.as_mut(), env.clone(), mock_info("creator", &[]), ExecuteMsg::CancelRaffle {}).unwrap();
+    let prize_id = res.messages.iter().find(|m| m.reply_on == ReplyOn::Error).unwrap().id;
+    simulate_reply(&mut deps, &env, prize_id, false);
+    (deps, env)
+}
+
+#[test]
+fn retry_cancel_prize_refund_resends_only_the_prize_to_the_creator() {
+    // Audit finding C072: a failed prize refund at cancellation used to have
+    // no retry path - the prize stayed in the contract.
+    let (mut deps, env) = cancel_with_failed_prize_refund();
+    assert!(raffle_status(&deps, &env).prize_refund_pending);
+
+    // Permissionless, and it only ever pays the creator - the ticket and fee
+    // refunds are not sent again.
+    let res = execute(deps.as_mut(), env.clone(), mock_info("anyone", &[]), ExecuteMsg::RetryCancelPrizeRefund {}).unwrap();
+    assert_eq!(res.messages.len(), 1);
+    assert_eq!(res.messages[0].reply_on, ReplyOn::Error);
+    assert!(matches!(
+        &res.messages[0].msg,
+        CosmosMsg::Bank(cosmwasm_std::BankMsg::Send { to_address, amount })
+            if to_address == "creator" && amount == &coins(1000, PRIZE_DENOM)
+    ));
+    // Cleared at dispatch: a second call before the reply (e.g. a prize token
+    // reentering from its own transfer) can't send the prize twice.
+    assert!(!raffle_status(&deps, &env).prize_refund_pending);
+    let err = execute(deps.as_mut(), env.clone(), mock_info("anyone", &[]), ExecuteMsg::RetryCancelPrizeRefund {}).unwrap_err();
+    assert!(matches!(err, ContractError::NoPrizeRefundPending {}));
+}
+
+#[test]
+fn retry_cancel_prize_refund_failing_again_stays_pending() {
+    let (mut deps, env) = cancel_with_failed_prize_refund();
+    for _ in 0..3 {
+        let res = execute(deps.as_mut(), env.clone(), mock_info("creator", &[]), ExecuteMsg::RetryCancelPrizeRefund {}).unwrap();
+        simulate_reply(&mut deps, &env, res.messages[0].id, false);
+        assert!(raffle_status(&deps, &env).prize_refund_pending);
+    }
+    // Once a retry goes through (ReplyOn::Error: no reply on success), nothing
+    // is left to retry.
+    execute(deps.as_mut(), env.clone(), mock_info("creator", &[]), ExecuteMsg::RetryCancelPrizeRefund {}).unwrap();
+    let err = execute(deps.as_mut(), env.clone(), mock_info("creator", &[]), ExecuteMsg::RetryCancelPrizeRefund {}).unwrap_err();
+    assert!(matches!(err, ContractError::NoPrizeRefundPending {}));
+}
+
+#[test]
+fn retry_cancel_prize_refund_rejects_when_nothing_is_owed() {
+    // Not cancelled.
+    let (mut deps, env) = setup(RaffleType::SingleWinner, 2, 3, 1_000_000, vec![]);
+    deposit_prize(&mut deps, &env, 1000, FEE_AMOUNT_USDC).unwrap();
+    let err = execute(deps.as_mut(), env.clone(), mock_info("creator", &[]), ExecuteMsg::RetryCancelPrizeRefund {}).unwrap_err();
+    assert!(matches!(err, ContractError::RaffleNotCancelled {}));
+
+    // Cancelled, and the prize refund went through.
+    execute(deps.as_mut(), env.clone(), mock_info("creator", &[]), ExecuteMsg::CancelRaffle {}).unwrap();
+    assert!(!raffle_status(&deps, &env).prize_refund_pending);
+    let err = execute(deps.as_mut(), env.clone(), mock_info("creator", &[]), ExecuteMsg::RetryCancelPrizeRefund {}).unwrap_err();
+    assert!(matches!(err, ContractError::NoPrizeRefundPending {}));
+}
+
+#[test]
+fn retry_cancel_prize_refund_rejects_funds() {
+    let (mut deps, env) = cancel_with_failed_prize_refund();
+    let err = execute(
+        deps.as_mut(),
+        env.clone(),
+        mock_info("creator", &coins(1, PRIZE_DENOM)),
+        ExecuteMsg::RetryCancelPrizeRefund {},
+    )
+    .unwrap_err();
+    assert!(matches!(err, ContractError::UnexpectedFundsAttached { .. }));
+    assert!(raffle_status(&deps, &env).prize_refund_pending);
+}
+
 #[test]
 fn cancel_raffle_refunds_prize_fee_and_tickets() {
     // min_players=2, only 1 ticket bought - cancelling BEFORE min_players is

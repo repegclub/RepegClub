@@ -150,6 +150,12 @@ pub enum ContractError {
     #[error("Every winner's prize share has already been confirmed paid - nothing to retry")]
     NothingToRetry {},
 
+    #[error("Raffle is not cancelled")]
+    RaffleNotCancelled {},
+
+    #[error("The prize was already returned to the creator - nothing to retry")]
+    NoPrizeRefundPending {},
+
     // --- v9: commit-reveal + 3-phase expiration ---
     #[error("This raffle does not have a commit assigned yet")]
     RaffleNotSeeded {},
